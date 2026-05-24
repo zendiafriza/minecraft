@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kuis Pintar — Minecraft Edition</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323:wght@400&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --mc-dirt: #8B6340;
+  --mc-grass: #5D9E3F;
+  --mc-stone: #8A8A8A;
+  --mc-wood: #A07840;
+  --mc-gold: #FFD700;
+  --mc-diamond: #5BE8E8;
+  --mc-red: #E8433A;
+  --mc-green: #4CBB17;
+  --mc-yellow: #F5C518;
+  --mc-blue: #3A8EE8;
+  --mc-bg: #1a1a2e;
+  --mc-panel: #16213E;
+  --mc-card: #0F3460;
+  --pixel: 4px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Nunito', sans-serif;
+  background: var(--mc-bg);
+  color: #fff;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* Pixel noise bg */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image:
+    repeating-linear-gradient(0deg, transparent, transparent 31px, rgba(255,255,255,.015) 31px, rgba(255,255,255,.015) 32px),
+    repeating-linear-gradient(90deg, transparent, transparent 31px, rgba(255,255,255,.015) 31px, rgba(255,255,255,.015) 32px);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.wrap { position: relative; z-index: 1; max-width: 860px; margin: 0 auto; padding: 2rem 1.5rem; }
+
+/* ── HERO ── */
+.hero {
+  text-align: center;
+  padding: 3rem 0 2rem;
+}
+.hero-badge {
+  display: inline-block;
+  font-family: 'Press Start 2P', monospace;
+  font-size: 9px;
+  color: var(--mc-gold);
+  border: 2px solid var(--mc-gold);
+  padding: 6px 14px;
+  margin-bottom: 1.5rem;
+  image-rendering: pixelated;
+  animation: blink 1.4s step-end infinite;
+}
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+.hero h1 {
+  font-family: 'Press Start 2P', monospace;
+  font-size: clamp(18px, 4vw, 32px);
+  line-height: 1.5;
+  color: #fff;
+  text-shadow: 4px 4px 0 var(--mc-grass), 8px 8px 0 rgba(0,0,0,.4);
+  margin-bottom: 1rem;
+}
+.hero h1 span { color: var(--mc-gold); }
+.hero-sub {
+  font-size: 15px;
+  color: rgba(255,255,255,.6);
+  max-width: 500px;
+  margin: 0 auto 2rem;
+  line-height: 1.7;
+}
+
+/* ── STAT STRIP ── */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin-bottom: 2.5rem;
+}
+.stat {
+  background: var(--mc-panel);
+  border: 2px solid rgba(255,255,255,.08);
+  border-radius: 8px;
+  padding: 14px 10px;
+  text-align: center;
+}
+.stat .val {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 16px;
+  color: var(--mc-gold);
+  display: block;
+  margin-bottom: 6px;
+}
+.stat .lbl {
+  font-size: 11px;
+  color: rgba(255,255,255,.45);
+  text-transform: uppercase;
+  letter-spacing: .05em;
+}
+
+/* ── NAV TABS ── */
+.tabs {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 1.5rem;
+  flex-wrap: wrap;
+}
+.tab {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 8px;
+  padding: 10px 16px;
+  border: 2px solid rgba(255,255,255,.15);
+  background: transparent;
+  color: rgba(255,255,255,.5);
+  cursor: pointer;
+  border-radius: 6px;
+  transition: all .15s;
+  line-height: 1.4;
+}
+.tab:hover { border-color: var(--mc-diamond); color: var(--mc-diamond); }
+.tab.on { border-color: var(--mc-gold); color: var(--mc-gold); background: rgba(255,215,0,.08); }
+
+.page { display: none; }
+.page.on { display: block; animation: fadein .2s ease; }
+@keyframes fadein { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:none} }
+
+/* ── SECTION LABEL ── */
+.sec-lbl {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 8px;
+  color: rgba(255,255,255,.35);
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.sec-lbl::after { content:''; flex:1; height:1px; background:rgba(255,255,255,.08); }
+
+/* ── ARENA VIS ── */
+.arena {
+  background: var(--mc-panel);
+  border: 2px solid rgba(255,255,255,.08);
+  border-radius: 12px;
+  padding: 1.5rem;
+  margin-bottom: 1.5rem;
+}
+.arena-title {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 9px;
+  color: rgba(255,255,255,.4);
+  margin-bottom: 1.25rem;
+  text-align: center;
+}
+.boxes {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-bottom: 1rem;
+}
+.box {
+  border-radius: 8px;
+  padding: 16px 8px;
+  text-align: center;
+  border: 2px solid transparent;
+  transition: transform .15s;
+  cursor: default;
+}
+.box:hover { transform: translateY(-2px); }
+.box.red    { background: rgba(232,67,58,.18);  border-color: var(--mc-red);    }
+.box.green  { background: rgba(76,187,23,.18);  border-color: var(--mc-green);  }
+.box.yellow { background: rgba(245,197,24,.18); border-color: var(--mc-yellow); }
+.box.blue   { background: rgba(58,142,232,.18); border-color: var(--mc-blue);   }
+.box .letter {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 20px;
+  display: block;
+  margin-bottom: 6px;
+}
+.box.red    .letter { color: var(--mc-red);    }
+.box.green  .letter { color: var(--mc-green);  }
+.box.yellow .letter { color: var(--mc-yellow); }
+.box.blue   .letter { color: var(--mc-blue);   }
+.box .bname { font-size: 11px; color: rgba(255,255,255,.5); }
+.box .bcoord { font-family: 'VT323', monospace; font-size: 13px; color: rgba(255,255,255,.3); margin-top:3px; }
+.arena-spawn {
+  text-align: center;
+  padding: 10px;
+  border-top: 1px solid rgba(255,255,255,.06);
+  font-size: 12px;
+  color: rgba(255,255,255,.35);
+}
+
+/* ── CMD BLOCKS ── */
+.cmd-block {
+  background: #0d1b2a;
+  border: 1px solid rgba(255,255,255,.08);
+  border-radius: 8px;
+  padding: 14px 16px;
+  margin-bottom: 10px;
+  position: relative;
+}
+.cmd-type {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 7px;
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.cmd-type .dot { width: 8px; height: 8px; border-radius: 2px; flex-shrink: 0; }
+.cmd-type.imp .dot { background: var(--mc-red); }
+.cmd-type.rep .dot { background: var(--mc-blue); }
+.cmd-type.chain .dot { background: var(--mc-green); }
+.cmd-type.imp  { color: #ff9f9f; }
+.cmd-type.rep  { color: #9fd4ff; }
+.cmd-type.chain{ color: #9fff9f; }
+pre.code {
+  font-family: 'VT323', monospace;
+  font-size: 15px;
+  color: var(--mc-diamond);
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-all;
+  padding-right: 68px;
+}
+.cp-btn {
+  position: absolute;
+  top: 12px; right: 12px;
+  font-family: 'Press Start 2P', monospace;
+  font-size: 7px;
+  padding: 6px 10px;
+  border: 1px solid rgba(255,255,255,.2);
+  background: rgba(255,255,255,.05);
+  color: rgba(255,255,255,.5);
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all .15s;
+}
+.cp-btn:hover { border-color: var(--mc-gold); color: var(--mc-gold); }
+.cp-btn.ok { border-color: var(--mc-green); color: var(--mc-green); }
+
+/* ── QUESTION CARDS ── */
+.q-grid { display: grid; gap: 10px; }
+.qcard {
+  background: var(--mc-panel);
+  border: 1px solid rgba(255,255,255,.07);
+  border-radius: 10px;
+  padding: 1rem 1.25rem;
+  transition: border-color .15s;
+}
+.qcard:hover { border-color: rgba(255,255,255,.18); }
+.qtag {
+  display: inline-flex;
+  align-items: center;
+  font-family: 'Press Start 2P', monospace;
+  font-size: 7px;
+  padding: 4px 10px;
+  border-radius: 4px;
+  margin-bottom: 10px;
+}
+.qtag.craft  { background: rgba(160,120,64,.25); color: #d4a96a; border: 1px solid #a07840; }
+.qtag.mob    { background: rgba(232,67,58,.2);   color: #ff9f9f; border: 1px solid var(--mc-red); }
+.qtag.world  { background: rgba(58,142,232,.2);  color: #9fd4ff; border: 1px solid var(--mc-blue); }
+.qtag.misc   { background: rgba(91,232,232,.15); color: var(--mc-diamond); border: 1px solid var(--mc-diamond); }
+.qtext { font-size: 14px; font-weight: 700; color: #fff; margin-bottom: 10px; line-height: 1.5; }
+.ans-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+.ans {
+  padding: 4px 12px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  border: 1px solid rgba(255,255,255,.1);
+  color: rgba(255,255,255,.4);
+  background: rgba(255,255,255,.04);
+}
+.ans.benar {
+  background: rgba(76,187,23,.2);
+  border-color: var(--mc-green);
+  color: #9fff9f;
+}
+.q-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.q-btns button {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 7px;
+  padding: 7px 12px;
+  border: 1px solid rgba(255,255,255,.15);
+  background: transparent;
+  color: rgba(255,255,255,.4);
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all .15s;
+}
+.q-btns button:hover { border-color: var(--mc-gold); color: var(--mc-gold); }
+.q-btns button.ok { border-color: var(--mc-green); color: var(--mc-green); }
+
+/* ── TIP BOX ── */
+.tip {
+  background: rgba(255,215,0,.06);
+  border: 1px solid rgba(255,215,0,.2);
+  border-radius: 8px;
+  padding: 12px 16px;
+  font-size: 13px;
+  color: rgba(255,255,255,.6);
+  line-height: 1.7;
+  margin-bottom: 14px;
+}
+.tip strong { color: var(--mc-gold); }
+
+/* ── FLOW STEPS ── */
+.flow { display: flex; flex-direction: column; gap: 0; }
+.fstep {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  padding: 14px 0;
+  border-bottom: 1px solid rgba(255,255,255,.05);
+}
+.fstep:last-child { border-bottom: none; }
+.fnum {
+  min-width: 30px; height: 30px;
+  border-radius: 6px;
+  background: rgba(255,215,0,.1);
+  border: 1px solid rgba(255,215,0,.3);
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Press Start 2P', monospace;
+  font-size: 10px;
+  color: var(--mc-gold);
+  flex-shrink: 0;
+}
+.fbody .ftitle {
+  font-size: 14px;
+  font-weight: 700;
+  color: #fff;
+  margin-bottom: 4px;
+}
+.fbody .fdesc {
+  font-size: 12px;
+  color: rgba(255,255,255,.45);
+  line-height: 1.5;
+}
+.fbadge {
+  display: inline-flex;
+  font-family: 'Press Start 2P', monospace;
+  font-size: 6px;
+  padding: 3px 7px;
+  border-radius: 3px;
+  margin-left: 6px;
+  vertical-align: middle;
+}
+.fbadge.auto { background: rgba(58,142,232,.2); color: #9fd4ff; border: 1px solid var(--mc-blue); }
+
+/* ── FILE CARDS ── */
+.fcard {
+  background: var(--mc-panel);
+  border: 1px solid rgba(255,255,255,.07);
+  border-radius: 10px;
+  padding: 1rem 1.25rem;
+  margin-bottom: 10px;
+}
+.fcard-head {
+  display: flex; align-items: center; gap: 10px;
+  margin-bottom: 12px;
+}
+.fcard-icon {
+  width: 36px; height: 36px;
+  background: rgba(91,232,232,.1);
+  border: 1px solid rgba(91,232,232,.25);
+  border-radius: 6px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px;
+  color: var(--mc-diamond);
+}
+.fcard-name {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 8px;
+  color: var(--mc-diamond);
+  margin-bottom: 3px;
+}
+.fcard-path {
+  font-family: 'VT323', monospace;
+  font-size: 13px;
+  color: rgba(255,255,255,.3);
+}
+
+/* ── GENERATOR ── */
+.gen-form {
+  background: var(--mc-panel);
+  border: 1px solid rgba(255,255,255,.07);
+  border-radius: 10px;
+  padding: 1.25rem;
+  margin-bottom: 1rem;
+}
+.gen-form label {
+  display: block;
+  font-family: 'Press Start 2P', monospace;
+  font-size: 7px;
+  color: rgba(255,255,255,.35);
+  margin-bottom: 6px;
+  letter-spacing: .05em;
+}
+.gen-form input, .gen-form select {
+  width: 100%;
+  background: rgba(255,255,255,.05);
+  border: 1px solid rgba(255,255,255,.1);
+  border-radius: 6px;
+  padding: 10px 12px;
+  color: #fff;
+  font-family: 'Nunito', sans-serif;
+  font-size: 13px;
+  margin-bottom: 14px;
+  outline: none;
+  transition: border-color .15s;
+}
+.gen-form input:focus, .gen-form select:focus {
+  border-color: var(--mc-gold);
+}
+.gen-form select option { background: #1a1a2e; }
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.gen-btn {
+  width: 100%;
+  font-family: 'Press Start 2P', monospace;
+  font-size: 9px;
+  padding: 14px;
+  background: var(--mc-grass);
+  border: none;
+  color: #fff;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all .15s;
+  text-shadow: 2px 2px 0 rgba(0,0,0,.4);
+}
+.gen-btn:hover { background: #6ab84a; transform: translateY(-1px); }
+.gen-btn:active { transform: translateY(0); }
+
+/* ── RESPONSIVE ── */
+@media (max-width: 560px) {
+  .stats { grid-template-columns: repeat(2, 1fr); }
+  .boxes { grid-template-columns: repeat(2, 1fr); }
+  .form-grid { grid-template-columns: 1fr; }
+  .hero h1 { font-size: 16px; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- HERO -->
+  <div class="hero">
+    <div class="hero-badge">MINECRAFT EDITION</div>
+    <h1>KUIS<br><span>PINTAR</span></h1>
+    <p class="hero-sub">Mini-game interaktif berbasis command block. Jawab soal dengan berdiri di kotak warna yang benar — siapa paling cepat dan paling pintar menang!</p>
+  </div>
+
+  <!-- STATS -->
+  <div class="stats">
+    <div class="stat"><span class="val">2–8</span><span class="lbl">Pemain</span></div>
+    <div class="stat"><span class="val">5</span><span class="lbl">Ronde</span></div>
+    <div class="stat"><span class="val">15s</span><span class="lbl">Per soal</span></div>
+    <div class="stat"><span class="val">+10</span><span class="lbl">Poin benar</span></div>
+  </div>
+
+  <!-- TABS -->
+  <div class="tabs" id="tabs">
+    <button class="tab on" data-p="arena">Layout Arena</button>
+    <button class="tab" data-p="commands">Command Block</button>
+    <button class="tab" data-p="soal">Bank Soal</button>
+    <button class="tab" data-p="auto">Ronde Otomatis</button>
+    <button class="tab" data-p="datapack">Datapack</button>
+    <button class="tab" data-p="gen">Generator Soal</button>
+  </div>
+
+  <!-- PAGE: ARENA -->
+  <div id="arena" class="page on">
+    <div class="sec-lbl">Denah arena (tampak atas)</div>
+    <div class="arena">
+      <div class="arena-title">AREA JAWABAN — masing-masing 5×5 blok</div>
+      <div class="boxes">
+        <div class="box red">
+          <span class="letter">A</span>
+          <div class="bname">Merah</div>
+          <div class="bcoord">X=-12 Z=-4</div>
+        </div>
+        <div class="box green">
+          <span class="letter">B</span>
+          <div class="bname">Hijau</div>
+          <div class="bcoord">X=-4 Z=-4</div>
+        </div>
+        <div class="box yellow">
+          <span class="letter">C</span>
+          <div class="bname">Kuning</div>
+          <div class="bcoord">X=3 Z=-4</div>
+        </div>
+        <div class="box blue">
+          <span class="letter">D</span>
+          <div class="bname">Biru</div>
+          <div class="bcoord">X=11 Z=-4</div>
+        </div>
+      </div>
+      <div class="arena-spawn">Zona spawn pemain: X=0 Y=65 Z=0 &nbsp;|&nbsp; Command block host: X=0 Y=60 Z=10 (tersembunyi)</div>
+    </div>
+
+    <div class="sec-lbl">Cara membangun</div>
+    <div class="tip">
+      <strong>Lantai kotak</strong> — gunakan <strong>red_wool</strong>, <strong>lime_wool</strong>, <strong>yellow_wool</strong>, <strong>light_blue_wool</strong> sesuai warna masing-masing kotak.<br>
+      <strong>Tanda</strong> — pasang sign bertuliskan "A", "B", "C", "D" di tepi kotak agar pemain bisa baca dari jauh.<br>
+      <strong>Jarak antar kotak</strong> — minimal 3 blok kosong agar pemain tidak bingung saat berlari.<br>
+      <strong>Tinggi pagar</strong> — opsional, pasang fence di sekeliling arena agar tidak ada yang lari keluar.
+    </div>
+  </div>
+
+  <!-- PAGE: COMMANDS -->
+  <div id="commands" class="page">
+    <div class="sec-lbl">Blok 1 — Setup awal</div>
+    <div class="cmd-block">
+      <div class="cmd-type imp"><div class="dot"></div>IMPULSE — jalankan sekali sebelum game mulai</div>
+      <pre class="code">scoreboard objectives add kuis dummy "Kuis Pintar"
+scoreboard objectives setdisplay sidebar kuis
+scoreboard objectives add timer dummy
+scoreboard players set @a kuis 0
+teleport @a 0 65 0
+title @a title {"text":"Kuis Pintar","color":"yellow","bold":true}
+title @a subtitle {"text":"Lari ke kotak jawaban yang benar!","color":"white"}</pre>
+      <button class="cp-btn" onclick="cp(this)">SALIN</button>
+    </div>
+
+    <div class="sec-lbl">Blok 2 — Tampilkan soal</div>
+    <div class="cmd-block">
+      <div class="cmd-type imp"><div class="dot"></div>IMPULSE — jalankan tiap soal baru</div>
+      <pre class="code">scoreboard players set @a timer 300
+title @a title {"text":"Hewan apa yang terbesar di dunia?","color":"yellow"}
+title @a subtitle {"text":"A=Paus | B=Gajah | C=Hiu | D=Beruang","color":"white"}
+playsound minecraft:block.note_block.pling master @a ~ ~ ~ 1 1</pre>
+      <button class="cp-btn" onclick="cp(this)">SALIN</button>
+    </div>
+
+    <div class="sec-lbl">Blok 3 — Timer loop</div>
+    <div class="cmd-block">
+      <div class="cmd-type rep"><div class="dot"></div>REPEAT + Always Active</div>
+      <pre class="code">scoreboard players remove @a[scores={timer=1..}] timer 1</pre>
+      <button class="cp-btn" onclick="cp(this)">SALIN</button>
+    </div>
+    <div class="cmd-block">
+      <div class="cmd-type chain"><div class="dot"></div>CHAIN 1 — countdown di layar</div>
+      <pre class="code">execute as @a[scores={timer=1..}] run title @s actionbar [{"text":"Waktu: ","color":"white"},{"score":{"name":"@s","objective":"timer"},"color":"yellow"}]</pre>
+      <button class="cp-btn" onclick="cp(this)">SALIN</button>
+    </div>
+    <div class="cmd-block">
+      <div class="cmd-type chain"><div class="dot"></div>CHAIN 2 — bunyi peringatan 3 detik terakhir</div>
+      <pre class="code">execute as @a[scores={timer=1..60}] run playsound minecraft:block.note_block.bass master @s ~ ~ ~ 1 0.5</pre>
+      <button class="cp-btn" onclick="cp(this)">SALIN</button>
+    </div>
+
+    <div class="sec-lbl">Blok 4–7 — Cek jawaban</div>
+    <div class="tip"><strong>Ganti koordinat</strong> sesuai lokasi kotak di arenamu. dx/dy/dz = ukuran area deteksi (kotak 5 blok = dx=4).</div>
+    <div class="cmd-block">
+      <div class="cmd-type chain"><div class="dot"></div>CHAIN 3 — kotak A (Merah)</div>
+      <pre class="code">execute as @a[scores={timer=..0}] if entity @s[x=-12,y=64,z=-4,dx=4,dy=2,dz=4] run scoreboard players add @s kuis 10
+execute as @a[scores={timer=..0}] if entity @s[x=-12,y=64,z=-4,dx=4,dy=2,dz=4] run title @s actionbar {"text":"+10 BENAR!","color":"green","bold":true}
+execute as @a[scores={timer=..0}] if entity @s[x=-12,y=64,z=-4,dx=4,dy=2,dz=4] run playsound minecraft:entity.player.levelup master @s ~ ~ ~ 1 1</pre>
+      <button class="cp-btn" onclick="cp(this)">SALIN</button>
+    </div>
+    <div class="cmd-block">
+      <div class="cmd-type chain"><div class="dot"></div>CHAIN 4 — kotak B (Hijau)</div>
+      <pre class="code">execute as @a[scores={timer=..0}] if entity @s[x=-4,y=64,z=-4,dx=4,dy=2,dz=4] run scoreboard players add @s kuis 10
+execute as @a[scores={timer=..0}] if entity @s[x=-4,y=64,z=-4,dx=4,dy=2,dz=4] run title @s actionbar {"text":"+10 BENAR!","color":"green","bold":true}
+execute as @a[scores={timer=..0}] if entity @s[x=-4,y=64,z=-4,dx=4,dy=2,dz=4] run playsound minecraft:entity.player.levelup master @s ~ ~ ~ 1 1</pre>
+      <button class="cp-btn" onclick="cp(this)">SALIN</button>
+    </div>
+    <div class="cmd-block">
+      <div class="cmd-type chain"><div class="dot"></div>CHAIN 5 — kotak C (Kuning)</div>
+      <pre class="code">execute as @a[scores={timer=..0}] if entity @s[x=3,y=64,z=-4,dx=4,dy=2,dz=4] run scoreboard players add @s kuis 10
+execute as @a[scores={timer=..0}] if entity @s[x=3,y=64,z=-4,dx=4,dy=2,dz=4] run title @s actionbar {"text":"+10 BENAR!","color":"green","bold":true}
+execute as @a[scores={timer=..0}] if entity @s[x=3,y=64,z=-4,dx=4,dy=2,dz=4] run playsound minecraft:entity.player.levelup master @s ~ ~ ~ 1 1</pre>
+      <button class="cp-btn" onclick="cp(this)">SALIN</button>
+    </div>
+    <div class="cmd-block">
+      <div class="cmd-type chain"><div class="dot"></div>CHAIN 6 — kotak D (Biru)</div>
+      <pre class="code">execute as @a[scores={timer=..0}] if entity @s[x=11,y=64,z=-4,dx=4,dy=2,dz=4] run scoreboard players add @s kuis 10
+execute as @a[scores={timer=..0}] if entity @s[x=11,y=64,z=-4,dx=4,dy=2,dz=4] run title @s actionbar {"text":"+10 BENAR!","color":"green","bold":true}
+execute as @a[scores={timer=..0}] if entity @s[x=11,y=64,z=-4,dx=4,dy=2,dz=4] run playsound minecraft:entity.player.levelup master @s ~ ~ ~ 1 1</pre>
+      <button class="cp-btn" onclick="cp(this)">SALIN</button>
+    </div>
+
+    <div class="sec-lbl">Blok 8 — Akhir game</div>
+    <div class="cmd-block">
+      <div class="cmd-type imp"><div class="dot"></div>IMPULSE — setelah semua soal selesai</div>
+      <pre class="code">title @a title {"text":"Game Selesai!","color":"gold","bold":true}
+title @a subtitle {"text":"Lihat papan skor di samping!","color":"white"}
+execute as @a[scores={kuis=50..}] run give @s diamond 2
+execute as @a[scores={kuis=50..}] run title @s actionbar {"text":"Selamat! Kamu dapat Diamond!","color":"aqua"}
+summon firework_rocket 0 66 0 {FireworksItem:{id:firework_rocket,Count:1b,tag:{Fireworks:{Flight:2b,Explosions:[{Type:1b,Colors:[I;16755200],FadeColors:[I;16777045]}]}}}}
+playsound minecraft:ui.toast.challenge_complete master @a ~ ~ ~ 1 1</pre>
+      <button class="cp-btn" onclick="cp(this)">SALIN</button>
+    </div>
+  </div>
+
+  <!-- PAGE: SOAL -->
+  <div id="soal" class="page">
+    <div class="sec-lbl">Bank soal siap pakai</div>
+    <div class="q-grid" id="qlist"></div>
+  </div>
+
+  <!-- PAGE: AUTO -->
+  <div id="auto" class="page">
+    <div class="sec-lbl">Alur ronde otomatis</div>
+    <div style="background:var(--mc-panel);border:1px solid rgba(255,255,255,.07);border-radius:10px;padding:1.25rem;margin-bottom:1.5rem">
+      <div class="flow" id="flow"></div>
+    </div>
+
+    <div class="sec-lbl">Command sistem otomatis</div>
+    <div class="cmd-block">
+      <div class="cmd-type imp"><div class="dot"></div>IMPULSE — setup & mulai</div>
+      <pre class="code">scoreboard objectives add kuis dummy "Kuis Pintar"
+scoreboard objectives add ronde dummy
+scoreboard objectives add timer dummy
+scoreboard objectives setdisplay sidebar kuis
+scoreboard players set @a kuis 0
+scoreboard players set $ronde ronde 1
+scoreboard players set $timer timer 360
+title @a title {"text":"Kuis Pintar","color":"gold","bold":true}
+title @a subtitle {"text":"Siap-siap! Game mulai...","color":"white"}
+playsound minecraft:block.note_block.pling master @a ~ ~ ~ 1 2</pre>
+      <button class="cp-btn" onclick="cp(this)">SALIN</button>
+    </div>
+    <div class="cmd-block">
+      <div class="cmd-type rep"><div class="dot"></div>REPEAT + Always Active — jantung sistem</div>
+      <pre class="code">scoreboard players remove $timer[scores={timer=1..}] timer 1</pre>
+      <button class="cp-btn" onclick="cp(this)">SALIN</button>
+    </div>
+    <div class="cmd-block">
+      <div class="cmd-type chain"><div class="dot"></div>CHAIN — tampilkan soal sesuai ronde aktif</div>
+      <pre class="code">execute if score $ronde ronde matches 1 if score $timer timer matches 300 run title @a title {"text":"Soal 1: Crafting table butuh berapa kayu?","color":"yellow"}
+execute if score $ronde ronde matches 1 if score $timer timer matches 300 run title @a subtitle {"text":"A=2 | B=4 | C=6 | D=8","color":"white"}
+execute if score $ronde ronde matches 2 if score $timer timer matches 300 run title @a title {"text":"Soal 2: Mob apa yang drop Blaze Rod?","color":"yellow"}
+execute if score $ronde ronde matches 2 if score $timer timer matches 300 run title @a subtitle {"text":"A=Wither | B=Blaze | C=Ghast | D=Magma Cube","color":"white"}
+execute if score $ronde ronde matches 3 if score $timer timer matches 300 run title @a title {"text":"Soal 3: Biome paling langka di Minecraft?","color":"yellow"}
+execute if score $ronde ronde matches 3 if score $timer timer matches 300 run title @a subtitle {"text":"A=Jungle | B=Mesa | C=Modified Jungle Edge | D=Mushroom","color":"white"}
+execute if score $ronde ronde matches 4 if score $timer timer matches 300 run title @a title {"text":"Soal 4: Berapa slot inventory pemain?","color":"yellow"}
+execute if score $ronde ronde matches 4 if score $timer timer matches 300 run title @a subtitle {"text":"A=27 | B=36 | C=45 | D=54","color":"white"}
+execute if score $ronde ronde matches 5 if score $timer timer matches 300 run title @a title {"text":"Soal 5: Diamond terbanyak di level Y berapa?","color":"yellow"}
+execute if score $ronde ronde matches 5 if score $timer timer matches 300 run title @a subtitle {"text":"A=Y-12 | B=Y-16 | C=Y-58 | D=Y-64","color":"white"}</pre>
+      <button class="cp-btn" onclick="cp(this)">SALIN</button>
+    </div>
+    <div class="cmd-block">
+      <div class="cmd-type chain"><div class="dot"></div>CHAIN — naikkan ronde + cek akhir game</div>
+      <pre class="code">execute if score $timer timer matches ..0 as @a if entity @s[x=-12,y=64,z=-4,dx=4,dy=2,dz=4] if score $ronde ronde matches 1 run scoreboard players add @s kuis 10
+execute if score $timer timer matches ..0 if score $ronde ronde matches ..4 run scoreboard players add $ronde ronde 1
+execute if score $timer timer matches ..0 if score $ronde ronde matches ..4 run scoreboard players set $timer timer 360
+execute if score $timer timer matches ..0 if score $ronde ronde matches ..4 run title @a actionbar {"text":"Lanjut ronde berikutnya!","color":"gray"}
+execute if score $timer timer matches ..0 if score $ronde ronde matches 5.. run title @a title {"text":"Game Selesai!","color":"gold","bold":true}
+execute if score $timer timer matches ..0 if score $ronde ronde matches 5.. run execute as @a[scores={kuis=50..}] run give @s diamond 3
+execute if score $timer timer matches ..0 if score $ronde ronde matches 5.. run summon firework_rocket 0 66 0 {FireworksItem:{id:firework_rocket,Count:1b,tag:{Fireworks:{Flight:2b,Explosions:[{Type:1b,Colors:[I;16755200]}]}}}}
+execute if score $timer timer matches ..0 if score $ronde ronde matches 5.. run scoreboard players set $timer timer -1</pre>
+      <button class="cp-btn" onclick="cp(this)">SALIN</button>
+    </div>
+  </div>
+
+  <!-- PAGE: DATAPACK -->
+  <div id="datapack" class="page">
+    <div class="sec-lbl">Struktur folder datapack</div>
+    <div class="cmd-block" style="margin-bottom:1.5rem">
+      <div class="cmd-type chain"><div class="dot"></div>STRUKTUR FOLDER</div>
+      <pre class="code">kuis_pintar/
+├── pack.mcmeta
+└── data/
+    └── kuis/
+        └── functions/
+            ├── setup.mcfunction
+            ├── tick.mcfunction
+            ├── soal_1.mcfunction  ...soal_5
+            ├── cek_jawaban.mcfunction
+            └── selesai.mcfunction</pre>
+      <button class="cp-btn" onclick="cp(this)">SALIN</button>
+    </div>
+
+    <div class="sec-lbl">Isi tiap file</div>
+    <div id="filelist"></div>
+
+    <div class="tip"><strong>Cara install:</strong> Buat folder <strong>kuis_pintar/</strong> di dalam <strong>world/datapacks/</strong>, isi semua file di atas, masuk game, jalankan <strong>/reload</strong>, lalu mulai dengan <strong>/function kuis:setup</strong>.</div>
+  </div>
+
+  <!-- PAGE: GENERATOR -->
+  <div id="gen" class="page">
+    <div class="sec-lbl">Buat soal sendiri</div>
+    <div class="gen-form">
+      <label>Pertanyaan</label>
+      <input type="text" id="g-q" placeholder="Contoh: Apa ibu kota Indonesia?">
+      <div class="form-grid">
+        <div>
+          <label>Pilihan A (Merah)</label>
+          <input type="text" id="g-a" placeholder="Pilihan A">
+        </div>
+        <div>
+          <label>Pilihan B (Hijau)</label>
+          <input type="text" id="g-b" placeholder="Pilihan B">
+        </div>
+        <div>
+          <label>Pilihan C (Kuning)</label>
+          <input type="text" id="g-c" placeholder="Pilihan C">
+        </div>
+        <div>
+          <label>Pilihan D (Biru)</label>
+          <input type="text" id="g-d" placeholder="Pilihan D">
+        </div>
+      </div>
+      <label>Jawaban benar</label>
+      <select id="g-ans">
+        <option value="A">A — Kotak Merah</option>
+        <option value="B">B — Kotak Hijau</option>
+        <option value="C">C — Kotak Kuning</option>
+        <option value="D">D — Kotak Biru</option>
+      </select>
+      <label>Durasi waktu jawab</label>
+      <select id="g-time">
+        <option value="200">10 detik (cepat)</option>
+        <option value="300" selected>15 detik (normal)</option>
+        <option value="400">20 detik (santai)</option>
+        <option value="600">30 detik (susah)</option>
+      </select>
+      <button class="gen-btn" onclick="generate()">GENERATE COMMAND</button>
+    </div>
+    <div id="gen-out" style="display:none">
+      <div class="sec-lbl">Hasil generate</div>
+      <div class="cmd-block">
+        <div class="cmd-type imp"><div class="dot"></div>IMPULSE — tampilkan soal ini</div>
+        <pre class="code" id="g-show"></pre>
+        <button class="cp-btn" onclick="cp(this)">SALIN</button>
+      </div>
+      <div class="cmd-block">
+        <div class="cmd-type chain"><div class="dot"></div>CHAIN — cek jawaban kotak <span id="g-color"></span></div>
+        <pre class="code" id="g-check"></pre>
+        <button class="cp-btn" onclick="cp(this)">SALIN</button>
+      </div>
+    </div>
+  </div>
+
+</div><!-- end .wrap -->
+
+<script>
+const soalData = [
+  {tag:"craft",label:"Crafting",q:"Berapa kayu dibutuhkan untuk crafting meja kerja?",opts:["2 kayu","4 kayu","6 kayu","8 kayu"],ans:1,jaw:"B"},
+  {tag:"craft",label:"Crafting",q:"Item apa yang dibuat dari 1 stick + 1 batu bara?",opts:["Torch","Lantern","Campfire","Furnace"],ans:0,jaw:"A"},
+  {tag:"craft",label:"Crafting",q:"Berapa iron ingot untuk crafting iron chestplate?",opts:["6","7","8","9"],ans:2,jaw:"C"},
+  {tag:"mob",label:"Mob",q:"Mob apa yang menjatuhkan Blaze Rod saat mati?",opts:["Wither Skeleton","Blaze","Ghast","Magma Cube"],ans:1,jaw:"B"},
+  {tag:"mob",label:"Mob",q:"Berapa health point milik Ender Dragon?",opts:["100 HP","150 HP","200 HP","300 HP"],ans:2,jaw:"C"},
+  {tag:"mob",label:"Mob",q:"Creeper meledak jika pemain dalam radius berapa blok?",opts:["1 blok","2 blok","3 blok","5 blok"],ans:2,jaw:"C"},
+  {tag:"world",label:"Dunia",q:"Biome paling langka di Minecraft adalah?",opts:["Jungle","Badlands","Modified Jungle Edge","Mushroom Fields"],ans:2,jaw:"C"},
+  {tag:"world",label:"Dunia",q:"Diamond paling banyak ditemukan di level Y berapa (1.18+)?",opts:["Y=0","Y=-16","Y=-58","Y=-64"],ans:2,jaw:"C"},
+  {tag:"misc",label:"Umum",q:"Berapa total slot inventory pemain (termasuk hotbar)?",opts:["27 slot","36 slot","45 slot","54 slot"],ans:1,jaw:"B"},
+  {tag:"misc",label:"Umum",q:"Enchantment apa yang memungkinkan berjalan di atas air?",opts:["Depth Strider","Frost Walker","Feather Falling","Swift Sneak"],ans:1,jaw:"B"},
+  {tag:"misc",label:"Umum",q:"Potion apa dari Awkward Potion + Magma Cream?",opts:["Potion of Strength","Potion of Fire Resistance","Potion of Healing","Potion of Speed"],ans:1,jaw:"B"},
+];
+
+const coords = {A:"x=-12,y=64,z=-4,dx=4,dy=2,dz=4",B:"x=-4,y=64,z=-4,dx=4,dy=2,dz=4",C:"x=3,y=64,z=-4,dx=4,dy=2,dz=4",D:"x=11,y=64,z=-4,dx=4,dy=2,dz=4"};
+const colorName = {A:"Merah",B:"Hijau",C:"Kuning",D:"Biru"};
+
+const qlist = document.getElementById("qlist");
+soalData.forEach(q => {
+  const cmdSoal = `scoreboard players set @a timer 300\ntitle @a title {"text":"${q.q}","color":"yellow"}\ntitle @a subtitle {"text":"A=${q.opts[0]} | B=${q.opts[1]} | C=${q.opts[2]} | D=${q.opts[3]}","color":"white"}\nplaysound minecraft:block.note_block.pling master @a ~ ~ ~ 1 1`;
+  const cmdCek = `execute as @a[scores={timer=..0}] if entity @s[${coords[q.jaw]}] run scoreboard players add @s kuis 10\nexecute as @a[scores={timer=..0}] if entity @s[${coords[q.jaw]}] run title @s actionbar {"text":"+10 BENAR!","color":"green","bold":true}`;
+  const d = document.createElement("div");
+  d.className = "qcard";
+  d.innerHTML = `<span class="qtag ${q.tag}">${q.label}</span>
+    <p class="qtext">${q.q}</p>
+    <div class="ans-row">${q.opts.map((o,i)=>`<span class="ans${i===q.ans?" benar":""}">${["A","B","C","D"][i]}: ${o}</span>`).join("")}</div>
+    <div class="q-btns">
+      <button data-t="${encodeURIComponent(cmdSoal)}" onclick="cpEnc(this)">SALIN SOAL</button>
+      <button data-t="${encodeURIComponent(cmdCek)}" onclick="cpEnc(this)">SALIN CEK JAWABAN</button>
+    </div>`;
+  qlist.appendChild(d);
+});
+
+const flowData = [
+  {n:1,t:"Setup",d:"Set semua skor ke 0, ronde ke 1, tampilkan countdown game mulai",badge:"Impulse"},
+  {n:2,t:"Tampilkan soal ronde aktif",d:"Cek nilai ronde, pilih soal yang sesuai dengan execute if score, set timer 300",badge:"Chain"},
+  {n:3,t:"Timer loop",d:"Kurangi timer, tampilkan countdown di actionbar semua pemain",badge:"Repeat"},
+  {n:4,t:"Cek jawaban saat timer = 0",d:"Beri poin pemain di kotak benar, beri feedback, jeda sebelum lanjut",badge:"Chain"},
+  {n:5,t:"Naikkan ronde",d:"Tambah ronde +1, reset timer ke 300, kembali ke langkah 2 otomatis",badge:"Chain"},
+  {n:6,t:"Akhir game jika ronde = 6",d:"Umumkan pemenang, beri reward diamond, matikan Repeat block",badge:"Chain"},
+];
+const fl = document.getElementById("flow");
+flowData.forEach(s => {
+  const d = document.createElement("div");
+  d.className = "fstep";
+  d.innerHTML = `<div class="fnum">${s.n}</div><div class="fbody"><div class="ftitle">${s.t}<span class="fbadge auto">${s.badge}</span></div><div class="fdesc">${s.d}</div></div>`;
+  fl.appendChild(d);
+});
+
+const fileData = [
+  {name:"pack.mcmeta",path:"kuis_pintar/pack.mcmeta",icon:"{}",content:`{\n  "pack": {\n    "pack_format": 26,\n    "description": "Kuis Pintar - mini game kuis interaktif"\n  }\n}`},
+  {name:"setup.mcfunction",path:"data/kuis/functions/setup.mcfunction",icon:"▶",content:`scoreboard objectives add kuis dummy "Kuis Pintar"\nscoreboard objectives add ronde dummy\nscoreboard objectives add timer dummy\nscoreboard objectives setdisplay sidebar kuis\nscoreboard players set @a kuis 0\nscoreboard players set $ronde ronde 1\nscoreboard players set $timer timer 360\nteleport @a 0 65 0\ntitle @a title {"text":"Kuis Pintar","color":"gold","bold":true}\ntitle @a subtitle {"text":"Siap-siap! Game mulai...","color":"white"}\nfunction kuis:soal_1`},
+  {name:"tick.mcfunction",path:"data/kuis/functions/tick.mcfunction",icon:"↺",content:`execute if score $timer timer matches 1.. run scoreboard players remove $timer timer 1\nexecute as @a[scores={timer=1..}] run title @s actionbar [{"text":"Waktu: ","color":"white"},{"score":{"name":"@s","objective":"timer"},"color":"yellow"}]\nexecute if score $timer timer matches ..0 if score $ronde ronde matches 1 run function kuis:cek_jawaban\nexecute if score $timer timer matches ..0 if score $ronde ronde matches 2 run function kuis:cek_jawaban\nexecute if score $timer timer matches ..0 if score $ronde ronde matches 5 run function kuis:selesai`},
+  {name:"cek_jawaban.mcfunction",path:"data/kuis/functions/cek_jawaban.mcfunction",icon:"✓",content:`execute as @a if entity @s[x=-4,y=64,z=-4,dx=4,dy=2,dz=4] run scoreboard players add @s kuis 10\nexecute as @a if entity @s[x=-4,y=64,z=-4,dx=4,dy=2,dz=4] run title @s actionbar {"text":"+10 Benar!","color":"green"}\nexecute as @a if entity @s[x=-4,y=64,z=-4,dx=4,dy=2,dz=4] run playsound minecraft:entity.player.levelup master @s ~ ~ ~ 1 1\nscoreboard players add $ronde ronde 1\nscoreboard players set $timer timer 360`},
+  {name:"selesai.mcfunction",path:"data/kuis/functions/selesai.mcfunction",icon:"★",content:`title @a title {"text":"Game Selesai!","color":"gold","bold":true}\nexecute as @a[scores={kuis=50..}] run give @s diamond 3\nexecute as @a[scores={kuis=50..}] run title @s actionbar {"text":"Sempurna! Dapat Diamond!","color":"aqua"}\nsummon firework_rocket 0 66 0 {FireworksItem:{id:firework_rocket,Count:1b,tag:{Fireworks:{Flight:2b,Explosions:[{Type:1b,Colors:[I;16755200]}]}}}}\nplaysound minecraft:ui.toast.challenge_complete master @a ~ ~ ~ 1 1\nscoreboard players set $timer timer -1`},
+];
+const filelist = document.getElementById("filelist");
+fileData.forEach(f => {
+  const d = document.createElement("div");
+  d.className = "fcard";
+  d.innerHTML = `<div class="fcard-head">
+    <div class="fcard-icon">${f.icon}</div>
+    <div><div class="fcard-name">${f.name}</div><div class="fcard-path">${f.path}</div></div>
+  </div>
+  <div class="cmd-block" style="margin:0">
+    <pre class="code">${f.content}</pre>
+    <button class="cp-btn" onclick="cp(this)">SALIN</button>
+  </div>`;
+  filelist.appendChild(d);
+});
+
+function cp(btn) {
+  const pre = btn.previousElementSibling;
+  navigator.clipboard.writeText(pre.textContent).then(() => {
+    btn.textContent = "OK!"; btn.classList.add("ok");
+    setTimeout(() => { btn.textContent = "SALIN"; btn.classList.remove("ok"); }, 1500);
+  });
+}
+function cpEnc(btn) {
+  navigator.clipboard.writeText(decodeURIComponent(btn.dataset.t)).then(() => {
+    const o = btn.textContent; btn.textContent = "OK!"; btn.classList.add("ok");
+    setTimeout(() => { btn.textContent = o; btn.classList.remove("ok"); }, 1500);
+  });
+}
+
+function generate() {
+  const q = document.getElementById("g-q").value || "Pertanyaan kamu";
+  const a = document.getElementById("g-a").value || "A";
+  const b = document.getElementById("g-b").value || "B";
+  const c = document.getElementById("g-c").value || "C";
+  const d = document.getElementById("g-d").value || "D";
+  const ans = document.getElementById("g-ans").value;
+  const timer = document.getElementById("g-time").value;
+  document.getElementById("g-show").textContent = `scoreboard players set @a timer ${timer}\ntitle @a title {"text":"${q}","color":"yellow"}\ntitle @a subtitle {"text":"A=${a} | B=${b} | C=${c} | D=${d}","color":"white"}\nplaysound minecraft:block.note_block.pling master @a ~ ~ ~ 1 1`;
+  document.getElementById("g-check").textContent = `execute as @a[scores={timer=..0}] if entity @s[${coords[ans]}] run scoreboard players add @s kuis 10\nexecute as @a[scores={timer=..0}] if entity @s[${coords[ans]}] run title @s actionbar {"text":"+10 BENAR!","color":"green","bold":true}\nexecute as @a[scores={timer=..0}] if entity @s[${coords[ans]}] run playsound minecraft:entity.player.levelup master @s ~ ~ ~ 1 1`;
+  document.getElementById("g-color").textContent = colorName[ans];
+  document.getElementById("gen-out").style.display = "block";
+}
+
+document.getElementById("tabs").addEventListener("click", e => {
+  const btn = e.target.closest(".tab");
+  if (!btn) return;
+  document.querySelectorAll(".tab").forEach(b => b.classList.remove("on"));
+  document.querySelectorAll(".page").forEach(p => p.classList.remove("on"));
+  btn.classList.add("on");
+  document.getElementById(btn.dataset.p).classList.add("on");
+});
+</script>
+</body>
+</html>
